@@ -36,7 +36,7 @@ directory = "./node_modules/@jant/core/dist/client"
 
 # Optional: R2 Storage (for media uploads)
 # https://github.com/jant-me/jant/blob/main/docs/configuration.md#r2-default
-# R2_PUBLIC_URL = "https://cdn.example.com"
+# R2_PUBLIC_URL = "https://media.whoareu.cc.cd"
 
 # Optional: Cloudflare Image Transformations
 # For automatic thumbnail generation and image optimization
