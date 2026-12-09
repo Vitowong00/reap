@@ -1,179 +1,130 @@
-# Jant Site
+# reap — Hugo Export
 
-A personal website/blog powered by [Jant](https://github.com/jant-me/jant).
+This is a static site exported from [Jant](https://github.com/jant-me/jant), ready to build with [Hugo](https://gohugo.io/).
 
-Examples below use `npm`, but the same scripts work with `pnpm run` or `yarn`.
+## Install Hugo
 
-## Option A: One-Click Deploy
+This export targets Hugo **extended 0.147.7+**.
 
-[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/jant-me/jant-starter)
+**macOS (Homebrew):**
 
-Deploy to Cloudflare instantly, without local setup.
-
-In this flow, Cloudflare creates the new GitHub repo, D1 database, and R2 bucket for you from the form.
-
-### Deploy form fields
-
-| Field                      | What to do                                                                                                                |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| **Git account**            | Select your GitHub account. Cloudflare creates a new repo for you.                                                        |
-| **D1 database**            | Keep **Create new**. The default name is fine.                                                                            |
-| **Database location hint** | Pick a nearby region if you want. Leaving it alone is fine too.                                                           |
-| **R2 bucket**              | Keep **Create new**. The default name is fine.                                                                            |
-| **AUTH_SECRET**            | Keep the generated value, or replace it with your own 32+ character secret.                                               |
-| **SITE_ORIGIN**            | Optional. Set this when you want a fixed public origin such as `https://my-blog.example.com`.                             |
-| **SITE_PATH_PREFIX**       | Optional. Set this only when you mount the site under a subpath such as `/blog`. Leave it empty for a normal root deploy. |
-
-### After deploy
-
-1. Open the site URL shown in Cloudflare, usually `https://<project>.<account>.workers.dev`
-2. Go through the setup flow and create your admin account
-3. If you set `SITE_ORIGIN` to a custom domain, add that domain in Cloudflare under **Workers & Pages**
-4. If you leave `SITE_ORIGIN` empty, Jant uses the current request host automatically
-
-### Develop locally
-
-Cloudflare creates a GitHub repo for you during one-click deploy. To keep working locally:
-
-```bash
-git clone git@github.com:<your-username>/<your-repo>.git
-cd <your-repo>
-npm install
-npm run dev
+```sh
+brew install hugo
 ```
 
-Open `http://localhost:3000`. Changes pushed to `main` will auto-deploy.
+**Windows (Scoop):**
 
-Need another local port? Run:
-
-```bash
-PORT=3030 npm run dev
+```sh
+scoop install hugo-extended
 ```
 
-## Option B: Manual Deploy from Your Machine
+**Linux:**
 
-If you would rather create or keep a local site repo and deploy it yourself, use the steps below.
+Download the extended build from <https://github.com/gohugoio/hugo/releases>.
 
-### 1. Log In to Wrangler
+See the [Hugo installation docs](https://gohugo.io/installation/) for more options.
 
-```bash
-npx wrangler login
+## Quick start
+
+Preview locally:
+
+```sh
+hugo serve
 ```
 
-### 2. Create the D1 Database
+Then open <http://localhost:1313> in your browser.
 
-```bash
-npx wrangler d1 create <your-project>-db
+Build the site for deployment:
+
+```sh
+hugo --minify
 ```
 
-Copy the `database_id` from the output into `wrangler.toml`.
+The output goes to the `public/` directory. Upload it to any static host (Netlify, Vercel, Cloudflare Pages, GitHub Pages, etc.).
 
-### 3. Create the R2 Bucket
+## Deploy to Cloudflare Workers
 
-```bash
-npx wrangler r2 bucket create <your-project>-media
+`wrangler.jsonc` at the root is the deploy config: it names the Worker, runs `hugo --gc --minify`, and points the upload at `public/`. Connect this repository to Cloudflare Workers Builds and leave the commands Cloudflare offers as they are:
+
+| Field           | Value                          |
+| --------------- | ------------------------------ |
+| Build command   | leave empty                    |
+| Deploy command  | `npx wrangler deploy`          |
+| Version command | `npx wrangler versions upload` |
+
+The build belongs to `wrangler.jsonc` rather than to that field: Workers Builds reads a `package.json` to detect a framework, a Hugo site has none, and an empty build command deploys a `public/` that was never built. Filling the field in as well makes Hugo run twice.
+
+Check one thing before the first deploy: `name` in `wrangler.jsonc` has to match the Worker's name in the Cloudflare dashboard. Workers Builds fails the build when they differ, and a deploy run by hand under another name goes to another Worker. A Worker imported from a repository is named after the repository, so an export pushed by GitHub Sync uses the repository name. A downloaded export has no repository and uses the name GitHub Sync suggests when it creates one for this site. If the Worker is named something else, change `name` to match — Cloudflare names each build token `<worker-name> build token`, so the token list is one place to read it.
+
+Jant writes `wrangler.jsonc` once and never overwrites it, so a corrected name survives later syncs.
+
+`static/_redirects` needs no configuration here. Hugo copies it to `public/_redirects` and Workers applies the rules as published.
+
+## Feeds
+
+The feed addresses changed. Jant served them under `/feed`; Hugo serves them as `index.xml` inside each section:
+
+| Jant                 | This export               |
+| -------------------- | ------------------------- |
+| `/feed`              | `/index.xml`              |
+| `/latest/feed`       | `/index.xml`              |
+| `/featured/feed`     | `/featured/index.xml`     |
+| `/archive/feed`      | `/archive/index.xml`      |
+| `/{collection}/feed` | `/{collection}/index.xml` |
+
+A reader who is already subscribed holds one of the old addresses, and a feed reader that gets a 404 stops delivering posts. `static/_redirects` maps every old address to its new one with a 301. Cloudflare Pages and Netlify read that file as published; on any other host, translate its rules into that host's redirect configuration before you point the domain here.
+
+Hugo's `aliases:` cannot cover this. An alias page redirects with a meta refresh and a script, and feed readers fetch XML without running either — only an HTTP redirect reaches them.
+
+Feed entries keep the IDs Jant gave them, so feed readers don't show old posts again. Each root post stores its ID in `feed_id`: the post's address on Jant, which is not its page URL here. Don't change `feed_id`, or feed readers show that post again. A post you add here without one uses its page URL.
+
+The **Subscribe** entry in the site navigation points at `/index.xml`. The exported site has no `/subscribe` page; that page belongs to the Jant runtime.
+
+## Project structure
+
+```
+hugo.toml                 — Site configuration (baseURL, title, theme, params)
+wrangler.jsonc            — Cloudflare Workers deploy config (see Deploy above)
+content/
+  _index.md               — Home section
+  archive/_index.md       — Archive section
+  collections/_index.md   — Collections directory section
+  featured/_index.md      — Featured section
+  {slug}/
+    _index.md             — Thread root (branch bundle)
+    {reply-slug}/
+      index.md            — Reply (leaf bundle, not rendered as its own URL)
+data/
+  jant.toml               — Nav items, branding, display preferences, ordered collections directory
+themes/jant/              — Bundled Hugo theme (overrideable via layouts/ at the site root)
+static/                   — Copy files here to add them to the published site
+  _redirects              — Feed redirects (see Feeds above)
 ```
 
-Make sure `wrangler.toml` uses the same bucket name.
+## Customizing
 
-### 4. Set the Production Auth Secret
+- **Site settings** — edit `hugo.toml` to change the baseURL, title, or pagination.
+- **Jant metadata** — `data/jant.toml` drives nav and the collections directory, and is preserved across round-trip import.
+- **Styles** — edit `themes/jant/static/main.css`, or drop a `static/main.css` at the site root to override.
+- **Templates** — add files under `layouts/` at the site root to override the bundled theme.
+- **Debugging** — from a Jant site project, run `npx jant site export --url <site-url> --output ./my-site`, then `cd my-site && hugo serve`.
 
-```bash
-openssl rand -base64 32
-npx wrangler secret put AUTH_SECRET
+## Fetching media locally
+
+When the source site has a storage provider configured (R2/S3/local proxy), images and attachments in this export link to the provider URL instead of being bundled. That keeps the repo small but means the files aren't on disk — fine if Hugo can reach the internet, not fine if you want a fully self-contained archive.
+
+To download every referenced media file into `static/media/` and rewrite the references to local paths, run this from the root of the export:
+
+```sh
+npx @jant/core site pull-media --path .
 ```
 
-This is separate from the local secret in `.dev.vars`.
+Safe to re-run; files already on disk are reused. Anything that fails to download keeps its original URL so the site still builds.
 
-### 5. Deploy
+## Notes
 
-```bash
-npm run deploy
-```
-
-After deploy, Cloudflare gives you a `*.workers.dev` URL.
-
-## Local Development
-
-Start the local dev server:
-
-```bash
-npm run dev
-```
-
-Open `http://localhost:3000`.
-
-## Common Commands
-
-| Command                                                                          | Description                           |
-| -------------------------------------------------------------------------------- | ------------------------------------- |
-| `npm run dev`                                                                    | Start local development               |
-| `npm run deploy`                                                                 | Apply remote migrations and deploy    |
-| `npm run reset-password`                                                         | Generate a password reset token       |
-| `npx jant site export https://your-site.example --output ./jant-site-export.zip` | Export the site as a portable archive |
-
-## Upgrade
-
-Check the [release notes](https://github.com/jant-me/jant/releases) for breaking changes, then:
-
-```bash
-npm install @jant/core@latest
-npm run dev      # verify locally; applies new migrations to your local D1
-npm run deploy   # deploy to Cloudflare; applies remote migrations
-```
-
-If you used one-click deploy, you can skip the local steps: commit the updated `package.json` and lockfile and push to `main`. Cloudflare rebuilds and applies remote migrations automatically.
-
-## Configuration
-
-The most common values live in two files:
-
-- `.dev.vars` for local secrets
-- `wrangler.toml` for non-sensitive Cloudflare configuration
-
-Useful examples:
-
-```toml
-[vars]
-SITE_ORIGIN = "https://yourdomain.com"
-# SITE_PATH_PREFIX = "/blog"
-# R2_PUBLIC_URL = "https://media.yourdomain.com"
-# IMAGE_TRANSFORM_URL = "https://media.yourdomain.com/cdn-cgi/image"
-```
-
-## Documentation
-
-Start here:
-
-- [Introduction](https://github.com/jant-me/jant/blob/main/docs/overview.md)
-- [Deploy on Cloudflare](https://github.com/jant-me/jant/blob/main/docs/deployment.md)
-- [Configuration](https://github.com/jant-me/jant/blob/main/docs/configuration.md)
-
-For writing and customization:
-
-- [Writing and Organizing Posts](https://github.com/jant-me/jant/blob/main/docs/writing-and-organizing.md)
-- [Theming](https://github.com/jant-me/jant/blob/main/docs/theming.md)
-
-For operations:
-
-- [Export and Import](https://github.com/jant-me/jant/blob/main/docs/export-and-import.md)
-- [Backups and Recovery](https://github.com/jant-me/jant/blob/main/docs/backups.md)
-
-Reference:
-
-- [API Reference](https://github.com/jant-me/jant/blob/main/docs/API.md)
-- [GitHub Repository](https://github.com/jant-me/jant)
-
-## AI Coding Tools
-
-This site template includes project guidance in `AGENTS.md` plus task-focused skills in `.agents/skills/`.
-
-For concrete content automation examples, see `examples/agent-content-automation/README.md`.
-
-Available skills:
-
-- `building-jant-site`
-- `jant-http-api`
-- `jant-site-ops`
-
-If your coding tool expects Claude-style project files, `CLAUDE.md` and `.claude/skills/` are generated too.
+- Each thread is a Hugo branch bundle. Replies live as nested leaf bundles with `build.render = "never"` so they do not produce standalone URLs; they render inside the thread page.
+- `/{reply-slug}/` URLs are preserved via `aliases:` on the root post, so old links still land on the right thread anchor.
+- Feed addresses are the exception: they move to `index.xml` and stay reachable only through `static/_redirects`. See [Feeds](#feeds).
+- Media is emitted under `static/media/{id}.ext` and referenced from a flat `media:` array on each post. When a storage provider has a configured public URL (R2/S3/local proxy), the exporter links to the provider URL instead of re-bundling the bytes.
+- Posts with `draft: true` in front matter are only built when you pass `--buildDrafts` to `hugo` / `hugo serve`.

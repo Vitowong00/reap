@@ -1,0 +1,42 @@
+{{ define "main" }}
+  {{- /*
+    The home page lists Latest the way Jant's does: one list, pinned roots
+    first, paginated as a whole (`latest-members`). The pinned roots on a
+    page, which only lead the list, keep a block of their own.
+  */ -}}
+  {{- $pageSize := .Site.Params.page_size | default 10 -}}
+  {{- $paginator := .Paginate (partial "latest-members.html" (dict "feed" false)) $pageSize -}}
+  {{- $pinned := slice -}}
+  {{- $main := slice -}}
+  {{- range $paginator.Pages -}}
+    {{- if .Params.pinned_at -}}
+      {{- $pinned = $pinned | append . -}}
+    {{- else -}}
+      {{- $main = $main | append . -}}
+    {{- end -}}
+  {{- end -}}
+
+  <section class="home">
+    {{- if $pinned -}}
+      <div class="post-list post-list-pinned" aria-label="Pinned posts">
+        {{- range $i, $p := $pinned -}}
+          {{- if gt $i 0 -}}<hr class="feed-divider" aria-hidden="true" />{{- end -}}
+          {{ partial "thread-preview.html" $p }}
+        {{- end -}}
+      </div>
+    {{- end -}}
+    {{- if $main -}}
+      <div class="post-list post-list-main">
+        {{- range $i, $p := $main -}}
+          {{- if gt $i 0 -}}<hr class="feed-divider" aria-hidden="true" />{{- end -}}
+          {{ partial "thread-preview.html" $p }}
+        {{- end -}}
+      </div>
+    {{- end -}}
+    {{- if $paginator.Pages -}}
+      {{ partial "pagination.html" $paginator }}
+    {{- else -}}
+      <p class="empty-state">Nothing published yet. Write your first post to get started.</p>
+    {{- end -}}
+  </section>
+{{ end }}

@@ -1,0 +1,57 @@
+{{ define "main" }}
+  {{- /*
+    _default/list.html is the section/list template fallback. It branches on
+    page type so section pages with `type: collection` (branch bundles under
+    content/{collection-slug}/_index.md) render a filtered, per-collection
+    timeline. Other section types (archive, featured, etc.) have dedicated
+    templates; this block only fires for collection sections and as a final
+    fallback for unknown section types.
+  */ -}}
+  {{- if eq .Type "collection" -}}
+    {{- $posts := partial "collection-members.html" (dict "page" . "feed" false) -}}
+
+    {{- $pageSize := .Site.Params.page_size | default 10 -}}
+    {{- $paginator := .Paginate $posts $pageSize -}}
+
+    <section class="section section-collection">
+      <header class="section-header">
+        <h1 class="section-title">{{ .Title }}</h1>
+        {{- with .Params.summary_text -}}
+          <p class="section-summary">{{ . }}</p>
+        {{- end -}}
+        {{- with .Params.entry_count -}}
+          <p class="section-meta">{{ . }} {{ if eq (int .) 1 }}thread{{ else }}threads{{ end }}</p>
+        {{- end -}}
+        {{ .Content }}
+      </header>
+      {{ partial "collection-threads.html" (dict "paginator" $paginator "empty" "This collection doesn't contain any threads.") }}
+    </section>
+  {{- else -}}
+    <section class="section">
+      <header class="section-header">
+        <h1 class="section-title">{{ .Title }}</h1>
+        {{- with .Params.summary_text -}}
+          <p class="section-summary">{{ . }}</p>
+        {{- end -}}
+      </header>
+      <div class="section-body">
+        {{ .Content }}
+      </div>
+      {{- $posts := where .Site.Pages "Type" "post" -}}
+      {{- $posts = $posts.ByDate.Reverse -}}
+      {{- $pageSize := .Site.Params.page_size | default 10 -}}
+      {{- $paginator := .Paginate $posts $pageSize -}}
+      {{- if $paginator.Pages -}}
+        <div class="post-list">
+          {{- range $i, $p := $paginator.Pages -}}
+            {{- if gt $i 0 -}}<hr class="feed-divider" aria-hidden="true" />{{- end -}}
+            {{ partial "post-card.html" $p }}
+          {{- end -}}
+        </div>
+        {{ partial "pagination.html" $paginator }}
+      {{- else -}}
+        <p class="empty-state">Nothing here yet.</p>
+      {{- end -}}
+    </section>
+  {{- end -}}
+{{ end }}

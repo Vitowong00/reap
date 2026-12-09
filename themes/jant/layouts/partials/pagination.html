@@ -1,0 +1,56 @@
+{{- $paginator := . -}}
+{{- $total := $paginator.TotalPages -}}
+{{- $current := $paginator.PageNumber -}}
+{{- if gt $total 1 -}}
+  {{- /* Mirror main site's getPageNumbers: past seven pages, always seven
+         slots — 1, last, and a three-page window around the current page.
+         The second and second-to-last slots hold a page or 0 (an ellipsis
+         marker), so an ellipsis never stands in for a single page. */ -}}
+  {{- $pages := slice -}}
+  {{- if le $total 7 -}}
+    {{- range seq 1 $total -}}
+      {{- $pages = $pages | append . -}}
+    {{- end -}}
+  {{- else -}}
+    {{- $start := sub $current 1 -}}
+    {{- if lt $start 3 -}}{{- $start = 3 -}}{{- end -}}
+    {{- if gt $start (sub $total 4) -}}{{- $start = sub $total 4 -}}{{- end -}}
+    {{- $end := add $start 2 -}}
+    {{- $pages = $pages | append 1 -}}
+    {{- $pages = $pages | append (cond (eq $start 3) 2 0) -}}
+    {{- range seq $start $end -}}
+      {{- $pages = $pages | append . -}}
+    {{- end -}}
+    {{- $pages = $pages | append (cond (eq $end (sub $total 2)) (sub $total 1) 0) -}}
+    {{- $pages = $pages | append $total -}}
+  {{- end -}}
+  <nav class="pagination" aria-label="Pagination">
+    {{- if $paginator.HasPrev -}}
+      <a class="pagination-link pagination-prev" href="{{ $paginator.Prev.URL }}" rel="prev">Previous</a>
+    {{- else -}}
+      <span class="pagination-link pagination-prev is-disabled" aria-disabled="true">Previous</span>
+    {{- end -}}
+    {{- range $pages -}}
+      {{- if eq . 0 -}}
+        <span class="pagination-ellipsis" aria-hidden="true">...</span>
+      {{- else if eq . $current -}}
+        <span class="pagination-current" aria-current="page">{{ . }}</span>
+      {{- else -}}
+        {{- $href := "" -}}
+        {{- if eq . 1 -}}
+          {{- $href = ($paginator.First.URL | default "/") -}}
+        {{- else -}}
+          {{- with index $paginator.Pagers (sub . 1) -}}
+            {{- $href = .URL -}}
+          {{- end -}}
+        {{- end -}}
+        <a class="pagination-link" href="{{ $href }}">{{ . }}</a>
+      {{- end -}}
+    {{- end -}}
+    {{- if $paginator.HasNext -}}
+      <a class="pagination-link pagination-next" href="{{ $paginator.Next.URL }}" rel="next">Next</a>
+    {{- else -}}
+      <span class="pagination-link pagination-next is-disabled" aria-disabled="true">Next</span>
+    {{- end -}}
+  </nav>
+{{- end -}}

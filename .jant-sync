@@ -1,0 +1,15 @@
+{
+  "schema_version": 3,
+  "site_id": "sit_01m02hn2j6esjv980d85wz06rg",
+  "site_host": "save.whoareu.cc.cd",
+  "created_at": 1796815411,
+  "managed_globs": [
+    "content/**",
+    "data/jant.toml",
+    "themes/jant/**",
+    "hugo.toml",
+    ".gitignore",
+    "README.md",
+    ".jant-sync"
+  ]
+}

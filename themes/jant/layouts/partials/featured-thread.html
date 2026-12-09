@@ -1,0 +1,63 @@
+{{- /*
+  Curated Featured Thread.
+
+  The Root carries a derived `featured_post_ids` projection. Render the Root,
+  every selected Featured Post, and the final Post once, preserving the real
+  Thread positions so omitted runs can be represented as gap links.
+
+  Each gap leads to the first post it hides, as the site's does
+  (`lib/thread-fold.ts`): the one right after the post above it. Replies are
+  not rendered as pages (`build: render: never`), so their `.RelPermalink` is
+  empty; the exporter registers every reply slug as an alias on the root, and
+  that is the address a reply has.
+*/ -}}
+{{- $root := . -}}
+{{- $featuredIds := $root.Params.featured_post_ids | default slice -}}
+{{- $posts := slice $root -}}
+{{- range $root.Pages.ByWeight -}}
+  {{- $posts = $posts | append . -}}
+{{- end -}}
+{{- $lastIndex := sub (len $posts) 1 -}}
+{{- $visible := slice -}}
+
+{{- range $index, $post := $posts -}}
+  {{- $postId := string ($post.Params.id | default "") -}}
+  {{- $highlighted := in $featuredIds $postId -}}
+  {{- if or (eq $index 0) $highlighted (eq $index $lastIndex) -}}
+    {{- $visible = $visible | append (dict
+      "post" $post
+      "position" $index
+      "highlighted" $highlighted
+    ) -}}
+  {{- end -}}
+{{- end -}}
+
+{{- if eq (len $visible) 1 -}}
+  {{- partial "post-card.html" $root -}}
+{{- else -}}
+  {{- $slug := $root.Params.slug | default $root.Slug -}}
+  {{- $previousPosition := -1 -}}
+  <article class="thread-preview thread-preview-curated" data-slug="{{ $slug }}">
+    <div class="thread-preview-context">
+      {{- range $entry := $visible -}}
+        {{- $position := int $entry.position -}}
+        {{- $hiddenCount := sub $position (add $previousPosition 1) -}}
+        {{- if gt $hiddenCount 0 -}}
+          {{- $firstHidden := index $posts (add $previousPosition 1) -}}
+          <div class="thread-item thread-item-gap">
+            <a class="thread-preview-gap" href="{{ printf "/%s/" $firstHidden.Slug | relURL }}">
+              {{ $hiddenCount }} hidden {{ if eq $hiddenCount 1 }}post{{ else }}posts{{ end }}
+            </a>
+          </div>
+        {{- end -}}
+        <div class="thread-item {{ if $entry.highlighted }}thread-item-featured{{ else }}thread-item-context{{ end }}">
+          {{ partial "post-card.html" $entry.post }}
+        </div>
+        {{- $previousPosition = $position -}}
+      {{- end -}}
+    </div>
+    <a class="thread-preview-thread-link" href="{{ $root.RelPermalink }}">
+      View full thread &rarr;
+    </a>
+  </article>
+{{- end -}}

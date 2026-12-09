@@ -1,15 +1,13 @@
-node_modules/
-.wrangler/
-.dev.vars
-.env
-.env.*
-!.env.example
-.idea/
-.vscode/*
-!.vscode/extensions.json
-!.vscode/settings.json
-.DS_Store
-*.log
+# Hugo build output
+public/
+resources/
+.hugo_build.lock
 
-# Local upgrade backups (may contain account data)
-backups/
+# OS
+.DS_Store
+Thumbs.db
+
+# Editors
+.vscode/
+.idea/
+*.swp
