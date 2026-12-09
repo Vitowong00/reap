@@ -10,3 +10,6 @@ node_modules/
 !.vscode/settings.json
 .DS_Store
 *.log
+
+# Local upgrade backups (may contain account data)
+backups/
