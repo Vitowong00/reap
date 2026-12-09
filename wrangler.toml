@@ -11,6 +11,14 @@ keep_vars = true
 [assets]
 directory = "./node_modules/@jant/core/dist/client"
 
+# Cloudflare Workers AI binding, used by Jant's Wander (semantic related posts).
+# With this binding present, no EMBEDDING_BASE_URL / EMBEDDING_API_KEY is needed.
+# Default model is @cf/baai/bge-m3 (multilingual). Override with EMBEDDING_MODEL
+# in [vars] if you ever want a different embedding model.
+# Docs: https://jant.me/docs/configuration#wander-and-related-posts-optional
+[ai]
+binding = "AI"
+
 
 # ============================================
 # Environment Variables
