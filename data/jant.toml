@@ -1,6 +1,6 @@
 format = "jant-site"
 version = 4
-generated_at = "2026-12-09T11:23:30.000Z"
+generated_at = "2026-12-20T18:45:12.000Z"
 site_name = "reap"
 site_description = ""
 site_language = "zh-Hans"
@@ -12,11 +12,11 @@ archive_default_layout = "list"
 public_api_enabled = true
 rss_feeds_enabled = true
 show_jant_branding_on_home = true
-show_header_avatar = false
+show_header_avatar = true
 noindex = false
-site_avatar_mode = "none"
-favicon_mode = "default"
-apple_touch_mode = "default"
+site_avatar_mode = "custom"
+favicon_mode = "custom"
+apple_touch_mode = "custom"
 theme_id = "tufte"
 default_theme_id = "tufte"
 font_theme_id = "classic"
@@ -26,6 +26,8 @@ archive_page_size = 25
 rss_feed_limit = 50
 favicon_path = "/favicon.ico"
 apple_touch_icon_path = "/apple-touch-icon.png"
+site_avatar_url = "https://media.whoareu.cc.cd/media/sit_01m02hn2j6esjv980d85wz06rg/assets/avatar/med_01m9d9vrvqeq4shat9025tsf7p.png"
+favicon_version = "202612091143"
 
 [[nav]]
 type = "system"
@@ -61,3 +63,10 @@ label = "Latest"
 url = "/"
 system_key = "latest"
 placement = "header"
+
+[[nav]]
+type = "system"
+label = "Wander"
+url = "/wander"
+system_key = "wander"
+placement = "more"
